@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// No unused imports here
+import { version } from "../../package.json";
+
 defineProps<{
   showHistory: boolean;
 }>();
@@ -25,8 +26,7 @@ defineEmits(["toggleHistory"]);
       ></div>
     </div>
 
-    <!-- Actions -->
-    <div class="flex items-center"></div>
+    <span class="shrink-0 text-[11px] font-normal tabular-nums text-[var(--color-text-muted)]">v{{ version }}</span>
   </div>
 </template>
 

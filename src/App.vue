@@ -58,6 +58,25 @@ const detectFormat = (content: string): ContentFormat => {
   }
 };
 
+const readEditorInput = (content: string) => {
+  const trimmed = content.trim();
+  if (trimmed.startsWith("【") && trimmed.endsWith("】")) {
+    const inner = trimmed.slice(1, -1).trim();
+    if ((inner.startsWith("{") || inner.startsWith("[")) && detectFormat(inner) === "json") {
+      return { content: inner, format: "json" as const };
+    }
+  }
+  return { content, format: detectFormat(content) };
+};
+
+const updateEditorInput = (value: string) => {
+  const input = readEditorInput(value);
+  jsonText.value = input.content;
+  // 编辑未完成的 JSON 时保留校验和行号提示。
+  if (input.format === "text" && contentFormat.value === "json" && /^\s*[[{]/.test(value)) return;
+  contentFormat.value = input.format;
+};
+
 const parseContent = (text: string, format: ContentFormat) => {
   switch (format) {
     case "json": {
@@ -166,8 +185,14 @@ const clearHistory = () => {
 };
 
 const selectHistoryItem = (item: HistoryItem) => {
+  if (!item.format || item.format === "text") {
+    const input = readEditorInput(item.content);
+    jsonText.value = input.content;
+    contentFormat.value = input.format === "json" ? "json" : item.format ?? input.format;
+    return;
+  }
   jsonText.value = item.content;
-  contentFormat.value = item.format ?? detectFormat(item.content);
+  contentFormat.value = item.format;
 };
 
 // 实时校验 JSON
@@ -572,7 +597,8 @@ const handleAction = (action: string) => {
           </div>
           <div class="flex-1 overflow-hidden">
             <JsonEditor
-              v-model="jsonText"
+              :model-value="jsonText"
+              @update:model-value="updateEditorInput"
               :errorLine="errorLine"
               :errorColumn="errorColumn"
               :errorMessage="errorMessage"
